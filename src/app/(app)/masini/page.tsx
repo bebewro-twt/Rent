@@ -30,6 +30,7 @@ const MASINA_GOALA: Partial<Masina> = {
   kmRevizie: 0,
   dataAchizitie: "",
   pretAchizitie: 0,
+  monedaAchizitie: "RON",
   observatii: "",
   activ: true,
 };
@@ -49,8 +50,33 @@ function CelulaScadenta({ data }: { data: string }) {
   return <span className={`whitespace-nowrap ${culoare}`}>{formatData(data)}</span>;
 }
 
+/** Miniatura din lista flotei. Vine odata cu datele, deci nu cere o cerere separata. */
+function Miniatura({ masina }: { masina: Masina }) {
+  if (masina.pozaThumb) {
+    return (
+      <img
+        src={masina.pozaThumb}
+        alt={`${masina.marca} ${masina.model}`}
+        className="h-11 w-16 shrink-0 rounded-md object-cover"
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-11 w-16 shrink-0 items-center justify-center rounded-md bg-ink-100 text-ink-400">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M3 13.5 4.7 9a2 2 0 0 1 1.9-1.3h10.8A2 2 0 0 1 19.3 9L21 13.5m-18 0h18m-18 0v4.2h2.4m15.6-4.2v4.2h-2.4m0 0H8.4m9.6 0v1.3m-9.6-1.3v1.3M6.6 15.9h.8m9.2 0h.8"
+        />
+      </svg>
+    </div>
+  );
+}
+
 export default function PaginaFlota() {
-  const { masini, rezervari, cheltuieli, setari, creeaza, actualizeaza, sterge } = useDate();
+  const { masini, rezervari, cheltuieli, setari, creeaza, actualizeaza, sterge, incarcaPoza, stergePoza } = useDate();
   const moneda = setari.moneda || "RON";
 
   const [cautare, setCautare] = useState("");
@@ -58,6 +84,10 @@ export default function PaginaFlota() {
   const [formular, setFormular] = useState<Partial<Masina> | null>(null);
   const [seSalveaza, setSeSalveaza] = useState(false);
   const [eroare, setEroare] = useState("");
+
+  // Pentru o masina noua inca nu exista id, deci poza asteapta pana dupa salvare.
+  const [pozaInAsteptare, setPozaInAsteptare] = useState<{ fisier: File; previzualizare: string } | null>(null);
+  const [seLucreazaLaPoza, setSeLucreazaLaPoza] = useState(false);
 
   const listaFiltrata = useMemo(() => {
     const termen = cautare.trim().toLowerCase();
@@ -82,6 +112,20 @@ export default function PaginaFlota() {
     return { venitPeMasina, costPeMasina };
   }, [rezervari, cheltuieli]);
 
+  function inchideFormular() {
+    if (pozaInAsteptare) URL.revokeObjectURL(pozaInAsteptare.previzualizare);
+    setPozaInAsteptare(null);
+    setFormular(null);
+    setEroare("");
+  }
+
+  function deschideFormular(masina: Partial<Masina>) {
+    if (pozaInAsteptare) URL.revokeObjectURL(pozaInAsteptare.previzualizare);
+    setPozaInAsteptare(null);
+    setEroare("");
+    setFormular(masina);
+  }
+
   async function salveaza(eveniment: React.FormEvent) {
     eveniment.preventDefault();
     if (!formular) return;
@@ -92,10 +136,12 @@ export default function PaginaFlota() {
     try {
       if (formular.id) {
         await actualizeaza("Masini", formular.id, formular as Record<string, unknown>);
+        if (pozaInAsteptare) await incarcaPoza(formular.id, pozaInAsteptare.fisier);
       } else {
-        await creeaza("Masini", formular as Record<string, unknown>);
+        const creata = await creeaza<Masina>("Masini", formular as Record<string, unknown>);
+        if (pozaInAsteptare && creata?.id) await incarcaPoza(creata.id, pozaInAsteptare.fisier);
       }
-      setFormular(null);
+      inchideFormular();
     } catch (problema) {
       setEroare(problema instanceof Error ? problema.message : "Salvarea a esuat.");
     } finally {
@@ -103,9 +149,59 @@ export default function PaginaFlota() {
     }
   }
 
+  /**
+   * Pentru o masina existenta incarcam imediat, ca sa vada rezultatul pe loc.
+   * Pentru una noua tinem fisierul pana dupa salvare, cand exista un id.
+   */
+  async function alegePoza(fisier: File | undefined) {
+    if (!fisier || !formular) return;
+    setEroare("");
+
+    if (!formular.id) {
+      if (pozaInAsteptare) URL.revokeObjectURL(pozaInAsteptare.previzualizare);
+      setPozaInAsteptare({ fisier, previzualizare: URL.createObjectURL(fisier) });
+      return;
+    }
+
+    setSeLucreazaLaPoza(true);
+    try {
+      await incarcaPoza(formular.id, fisier);
+    } catch (problema) {
+      setEroare(problema instanceof Error ? problema.message : "Poza nu a putut fi incarcata.");
+    } finally {
+      setSeLucreazaLaPoza(false);
+    }
+  }
+
+  async function eliminaPoza() {
+    if (!formular) return;
+
+    if (pozaInAsteptare) {
+      URL.revokeObjectURL(pozaInAsteptare.previzualizare);
+      setPozaInAsteptare(null);
+      return;
+    }
+
+    if (!formular.id) return;
+    setSeLucreazaLaPoza(true);
+    try {
+      await stergePoza(formular.id);
+    } catch (problema) {
+      setEroare(problema instanceof Error ? problema.message : "Poza nu a putut fi stearsa.");
+    } finally {
+      setSeLucreazaLaPoza(false);
+    }
+  }
+
   function seteaza(camp: keyof Masina, valoare: unknown) {
     setFormular((precedent) => ({ ...precedent, [camp]: valoare }));
   }
+
+  // Poza afisata in formular se citeste din store, ca sa se actualizeze singura
+  // dupa incarcare, fara sa depinda de copia locala din formular.
+  const masinaSalvata = formular?.id ? masini.find((m) => m.id === formular.id) : undefined;
+  const pozaAfisata =
+    pozaInAsteptare?.previzualizare || (masinaSalvata?.pozaId ? `/api/poza/${masinaSalvata.pozaId}` : "");
 
   return (
     <>
@@ -119,7 +215,7 @@ export default function PaginaFlota() {
             </option>
           ))}
         </select>
-        <button className="btn-primar" onClick={() => setFormular({ ...MASINA_GOALA })}>
+        <button className="btn-primar" onClick={() => deschideFormular({ ...MASINA_GOALA })}>
           Adauga masina
         </button>
       </AntetPagina>
@@ -135,7 +231,7 @@ export default function PaginaFlota() {
             }
             actiune={
               masini.length === 0 ? (
-                <button className="btn-primar" onClick={() => setFormular({ ...MASINA_GOALA })}>
+                <button className="btn-primar" onClick={() => deschideFormular({ ...MASINA_GOALA })}>
                   Adauga masina
                 </button>
               ) : null
@@ -147,14 +243,14 @@ export default function PaginaFlota() {
               <thead>
                 <tr>
                   <th>Masina</th>
-                  <th>Numar</th>
+                  <th className="col-sm">Numar</th>
                   <th>Status</th>
-                  <th className="text-right">Tarif/zi</th>
-                  <th className="text-right">KM</th>
-                  <th>ITP</th>
-                  <th>RCA</th>
-                  <th>Rovinieta</th>
-                  <th className="text-right">Profit total</th>
+                  <th className="col-sm text-right">Tarif/zi</th>
+                  <th className="col-lg text-right">KM</th>
+                  <th className="col-lg">ITP</th>
+                  <th className="col-lg">RCA</th>
+                  <th className="col-lg">Rovinieta</th>
+                  <th className="col-md text-right">Profit total</th>
                   <th />
                 </tr>
               </thead>
@@ -167,14 +263,23 @@ export default function PaginaFlota() {
                   return (
                     <tr key={masina.id}>
                       <td>
-                        <p className="font-medium">
-                          {masina.marca} {masina.model}
-                        </p>
-                        <p className="text-xs text-ink-500">
-                          {masina.an} &middot; {masina.combustibil} &middot; {masina.transmisie}
-                        </p>
+                        <div className="flex items-center gap-3">
+                          <Miniatura masina={masina} />
+                          <div className="min-w-0">
+                            <p className="font-medium">
+                              {masina.marca} {masina.model}
+                            </p>
+                            {/* Pe telefon numarul apare aici, ca sa nu ocupe o coloana intreaga. */}
+                            <p className="font-mono text-xs font-medium uppercase text-ink-600 sm:hidden">
+                              {masina.nrInmatriculare}
+                            </p>
+                            <p className="hidden text-xs text-ink-500 sm:block">
+                              {masina.an} &middot; {masina.combustibil} &middot; {masina.transmisie}
+                            </p>
+                          </div>
+                        </div>
                       </td>
-                      <td className="whitespace-nowrap font-mono text-xs font-medium uppercase">
+                      <td className="col-sm whitespace-nowrap font-mono text-xs font-medium uppercase">
                         {masina.nrInmatriculare}
                       </td>
                       <td>
@@ -182,26 +287,30 @@ export default function PaginaFlota() {
                           {STATUS_MASINA.find((s) => s.valoare === masina.status)?.eticheta || masina.status}
                         </Bulina>
                       </td>
-                      <td className="whitespace-nowrap text-right tabular-nums">{formatBani(masina.tarifZi, moneda)}</td>
-                      <td className="text-right tabular-nums text-ink-500">{masina.kmActual.toLocaleString("ro-RO")}</td>
-                      <td>
+                      <td className="col-sm whitespace-nowrap text-right tabular-nums">
+                        {formatBani(masina.tarifZi, moneda)}
+                      </td>
+                      <td className="col-lg text-right tabular-nums text-ink-500">
+                        {masina.kmActual.toLocaleString("ro-RO")}
+                      </td>
+                      <td className="col-lg">
                         <CelulaScadenta data={masina.dataITP} />
                       </td>
-                      <td>
+                      <td className="col-lg">
                         <CelulaScadenta data={masina.dataRCA} />
                       </td>
-                      <td>
+                      <td className="col-lg">
                         <CelulaScadenta data={masina.dataRovinieta} />
                       </td>
                       <td
-                        className={`whitespace-nowrap text-right font-medium tabular-nums ${
+                        className={`col-md whitespace-nowrap text-right font-medium tabular-nums ${
                           profit >= 0 ? "text-emerald-600" : "text-red-600"
                         }`}
                       >
                         {formatBani(profit, moneda)}
                       </td>
                       <td className="text-right">
-                        <button className="btn-secundar" onClick={() => setFormular({ ...masina })}>
+                        <button className="btn-secundar" onClick={() => deschideFormular({ ...masina })}>
                           Editeaza
                         </button>
                       </td>
@@ -217,11 +326,78 @@ export default function PaginaFlota() {
       <Modal
         titlu={formular?.id ? "Editeaza masina" : "Adauga masina"}
         deschis={formular !== null}
-        onInchide={() => setFormular(null)}
+        onInchide={inchideFormular}
         latime="max-w-4xl"
       >
         {formular ? (
           <form onSubmit={salveaza} className="space-y-5">
+            <div>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-500">Poza masinii</p>
+              <div className="flex flex-wrap items-start gap-4">
+                <div className="flex h-32 w-44 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ink-200 bg-ink-50">
+                  {pozaAfisata ? (
+                    <img src={pozaAfisata} alt="Poza masinii" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="px-3 text-center text-xs text-ink-400">Nicio poza</span>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <label
+                      className={`btn-secundar cursor-pointer ${seLucreazaLaPoza ? "pointer-events-none opacity-50" : ""}`}
+                    >
+                      Fa poza
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="hidden"
+                        onChange={(e) => {
+                          void alegePoza(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+
+                    <label
+                      className={`btn-secundar cursor-pointer ${seLucreazaLaPoza ? "pointer-events-none opacity-50" : ""}`}
+                    >
+                      Alege imagine
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          void alegePoza(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+
+                    {pozaAfisata ? (
+                      <button
+                        type="button"
+                        className="btn-pericol"
+                        onClick={() => void eliminaPoza()}
+                        disabled={seLucreazaLaPoza}
+                      >
+                        Sterge poza
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <p className="max-w-xs text-xs text-ink-500">
+                    {seLucreazaLaPoza
+                      ? "Se proceseaza poza..."
+                      : formular.id
+                        ? "Poza se salveaza imediat ce o alegi. Este micsorata automat inainte de trimitere."
+                        : "Poza se salveaza odata cu masina. Este micsorata automat inainte de trimitere."}
+                  </p>
+                </div>
+              </div>
+            </div>
+
             <div>
               <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-500">Identificare</p>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -442,14 +618,25 @@ export default function PaginaFlota() {
                     onChange={(e) => seteaza("dataAchizitie", e.target.value)}
                   />
                 </Camp>
-                <Camp eticheta={`Pret achizitie (${moneda})`}>
-                  <input
-                    type="number"
-                    step="0.01"
-                    className="input"
-                    value={formular.pretAchizitie ?? ""}
-                    onChange={(e) => seteaza("pretAchizitie", Number(e.target.value))}
-                  />
+                <Camp eticheta="Pret achizitie">
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      step="0.01"
+                      className="input"
+                      value={formular.pretAchizitie ?? ""}
+                      onChange={(e) => seteaza("pretAchizitie", Number(e.target.value))}
+                    />
+                    <select
+                      className="input w-24 shrink-0"
+                      value={formular.monedaAchizitie || "RON"}
+                      onChange={(e) => seteaza("monedaAchizitie", e.target.value)}
+                      aria-label="Moneda pretului de achizitie"
+                    >
+                      <option value="RON">RON</option>
+                      <option value="EUR">EUR</option>
+                    </select>
+                  </div>
                 </Camp>
               </div>
 
@@ -481,7 +668,7 @@ export default function PaginaFlota() {
                 <ButonStergere
                   onConfirma={async () => {
                     await sterge("Masini", formular.id!);
-                    setFormular(null);
+                    inchideFormular();
                   }}
                   eticheta="Sterge masina"
                 />
@@ -489,7 +676,7 @@ export default function PaginaFlota() {
                 <span />
               )}
               <div className="flex gap-2">
-                <button type="button" className="btn-secundar" onClick={() => setFormular(null)}>
+                <button type="button" className="btn-secundar" onClick={inchideFormular}>
                   Renunta
                 </button>
                 <button type="submit" className="btn-primar" disabled={seSalveaza}>

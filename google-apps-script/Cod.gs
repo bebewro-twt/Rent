@@ -52,7 +52,14 @@ var SCHEMA = {
     ['observatii', 'text'],
     ['activ', 'bool'],
     ['createdAt', 'text'],
-    ['updatedAt', 'text']
+    ['updatedAt', 'text'],
+    // Poza masinii. Fisierul propriu-zis sta in Google Drive, aici pastram doar
+    // identificatorul lui. Miniatura este mica si incape direct in celula, ca sa
+    // se afiseze instant in lista flotei, fara o cerere separata pentru fiecare masina.
+    ['pozaId', 'text'],
+    ['pozaThumb', 'text'],
+    // Masinile se cumpara frecvent in euro, desi inchirierea se face in lei.
+    ['monedaAchizitie', 'text']
   ],
   Clienti: [
     ['id', 'number'],
@@ -206,6 +213,12 @@ function ruteaza_(req) {
       return actualizeaza_(valideazaEntitate_(req.entity), req.id, req.data);
     case 'remove':
       return sterge_(valideazaEntitate_(req.entity), req.id);
+    case 'incarcaPoza':
+      return incarcaPoza_(req.id, req.data);
+    case 'citestePoza':
+      return citestePoza_(req.data && req.data.pozaId);
+    case 'stergePoza':
+      return stergePoza_(req.id);
     case 'salveazaSetari':
       return salveazaSetari_(req.data);
     case 'disponibilitate':
@@ -299,6 +312,11 @@ function setup() {
 
 function scrieAntet_(foaie, campuri) {
   var antet = campuri.map(function (c) { return c[0]; });
+
+  // O foaie noua are 26 de coloane, iar schema poate cere mai multe.
+  var lipsa = antet.length - foaie.getMaxColumns();
+  if (lipsa > 0) foaie.insertColumnsAfter(foaie.getMaxColumns(), lipsa);
+
   foaie.getRange(1, 1, 1, antet.length).setValues([antet])
     .setFontWeight('bold')
     .setBackground('#23262f')
@@ -350,7 +368,23 @@ function valideazaEntitate_(entitate) {
 function getFoaie_(entitate) {
   var foaie = getSS_().getSheetByName(entitate);
   if (!foaie) throw new Error('Foaia "' + entitate + '" nu exista. Ruleaza setup().');
+
+  // Auto-migrare: daca versiuni noi ale scriptului adauga coloane la sfarsitul
+  // schemei, le cream aici. Datele existente raman pe pozitiile lor.
+  var campuri = SCHEMA[entitate];
+  if (campuri && foaie.getMaxColumns() < campuri.length) {
+    scrieAntet_(foaie, campuri);
+  }
   return foaie;
+}
+
+/** Pozitia (0-based) a unui camp in schema entitatii. */
+function indexCamp_(entitate, nume) {
+  var campuri = SCHEMA[entitate];
+  for (var i = 0; i < campuri.length; i++) {
+    if (campuri[i][0] === nume) return i;
+  }
+  throw new Error('Campul "' + nume + '" nu exista in ' + entitate + '.');
 }
 
 function citesteTot_(entitate) {
@@ -510,11 +544,148 @@ function sterge_(entitate, id) {
     var foaie = getFoaie_(entitate);
     var linie = gasesteLinie_(foaie, id);
     if (linie === -1) throw new Error('Inregistrarea cu id ' + id + ' nu a fost gasita in ' + entitate);
+
+    // Stergerea unei masini elibereaza si poza ei din Drive.
+    if (entitate === 'Masini') {
+      stergeFisierDrive_(String(foaie.getRange(linie, indexCamp_('Masini', 'pozaId') + 1).getValue() || ''));
+    }
+
     foaie.deleteRow(linie);
     return { id: Number(id), sters: true };
   } finally {
     lock.releaseLock();
   }
+}
+
+// ==========================================================================
+// POZE MASINI
+//
+// Fisierele stau in Google Drive, intr-un folder creat automat. In Sheets
+// pastram doar identificatorul fisierului, pentru ca o celula accepta maxim
+// 50.000 de caractere, mult sub dimensiunea unei poze.
+// ==========================================================================
+
+/** Limita de siguranta pentru miniatura salvata in celula. */
+var MAX_THUMB = 45000;
+
+function folderPoze_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('POZE_FOLDER_ID');
+
+  if (id) {
+    try {
+      var existent = DriveApp.getFolderById(id);
+      if (!existent.isTrashed()) return existent;
+    } catch (err) {
+      // folderul a fost sters sau mutat; il recream mai jos
+    }
+  }
+
+  var folder = DriveApp.createFolder('Rent a Car - Poze masini');
+  props.setProperty('POZE_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+function stergeFisierDrive_(id) {
+  if (!id) return;
+  try {
+    DriveApp.getFileById(id).setTrashed(true);
+  } catch (err) {
+    // fisierul nu mai exista; nu este un motiv sa esueze operatiunea
+  }
+}
+
+/**
+ * Verifica daca identificatorul apartine unei masini din flota.
+ * Fara acest filtru, endpointul ar putea citi orice fisier din Drive-ul
+ * contului pe care ruleaza scriptul.
+ */
+function pozaApartineFlotei_(pozaId) {
+  var foaie = getFoaie_('Masini');
+  var ultimaLinie = foaie.getLastRow();
+  if (ultimaLinie < 2) return false;
+
+  var coloana = indexCamp_('Masini', 'pozaId') + 1;
+  var valori = foaie.getRange(2, coloana, ultimaLinie - 1, 1).getValues();
+
+  for (var i = 0; i < valori.length; i++) {
+    if (String(valori[i][0]) === String(pozaId)) return true;
+  }
+  return false;
+}
+
+function incarcaPoza_(masinaId, date) {
+  if (!masinaId) throw new Error('Lipseste identificatorul masinii.');
+  if (!date || !date.base64) throw new Error('Lipseste continutul imaginii.');
+
+  var mime = date.mime || 'image/jpeg';
+  var thumb = date.thumb ? String(date.thumb) : '';
+  if (thumb.length > MAX_THUMB) thumb = '';
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var foaie = getFoaie_('Masini');
+    var linie = gasesteLinie_(foaie, masinaId);
+    if (linie === -1) throw new Error('Masina cu id ' + masinaId + ' nu a fost gasita.');
+
+    var colPoza = indexCamp_('Masini', 'pozaId') + 1;
+    var colThumb = indexCamp_('Masini', 'pozaThumb') + 1;
+
+    // Inlocuirea unei poze nu trebuie sa lase fisiere orfane in Drive.
+    stergeFisierDrive_(String(foaie.getRange(linie, colPoza).getValue() || ''));
+
+    var octeti = Utilities.base64Decode(date.base64);
+    var nume = 'masina-' + masinaId + '-' + new Date().getTime() + extensiePentru_(mime);
+    var fisier = folderPoze_().createFile(Utilities.newBlob(octeti, mime, nume));
+
+    foaie.getRange(linie, colPoza).setValue(fisier.getId());
+    foaie.getRange(linie, colThumb).setValue(thumb);
+    foaie.getRange(linie, indexCamp_('Masini', 'updatedAt') + 1).setValue(new Date().toISOString());
+
+    return { pozaId: fisier.getId(), pozaThumb: thumb };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function citestePoza_(pozaId) {
+  if (!pozaId) throw new Error('Lipseste identificatorul pozei.');
+  if (!pozaApartineFlotei_(pozaId)) throw new Error('Poza nu apartine niciunei masini din flota.');
+
+  var blob = DriveApp.getFileById(pozaId).getBlob();
+  return {
+    base64: Utilities.base64Encode(blob.getBytes()),
+    mime: blob.getContentType() || 'image/jpeg'
+  };
+}
+
+function stergePoza_(masinaId) {
+  if (!masinaId) throw new Error('Lipseste identificatorul masinii.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var foaie = getFoaie_('Masini');
+    var linie = gasesteLinie_(foaie, masinaId);
+    if (linie === -1) throw new Error('Masina cu id ' + masinaId + ' nu a fost gasita.');
+
+    var colPoza = indexCamp_('Masini', 'pozaId') + 1;
+    stergeFisierDrive_(String(foaie.getRange(linie, colPoza).getValue() || ''));
+
+    foaie.getRange(linie, colPoza).setValue('');
+    foaie.getRange(linie, indexCamp_('Masini', 'pozaThumb') + 1).setValue('');
+
+    return { masinaId: Number(masinaId), sters: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function extensiePentru_(mime) {
+  if (mime === 'image/png') return '.png';
+  if (mime === 'image/webp') return '.webp';
+  return '.jpg';
 }
 
 // ==========================================================================

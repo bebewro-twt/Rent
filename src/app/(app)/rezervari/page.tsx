@@ -357,13 +357,13 @@ export default function PaginaRezervari() {
                 <table className="tabel">
                   <thead>
                     <tr>
-                      <th>#</th>
+                      <th className="col-sm">#</th>
                       <th>Masina</th>
-                      <th>Client</th>
+                      <th className="col-md">Client</th>
                       <th>Perioada</th>
-                      <th className="text-right">Zile</th>
-                      <th className="text-right">Total</th>
-                      <th className="text-right">Rest</th>
+                      <th className="col-lg text-right">Zile</th>
+                      <th className="col-sm text-right">Total</th>
+                      <th className="col-lg text-right">Rest</th>
                       <th>Status</th>
                       <th />
                     </tr>
@@ -373,18 +373,18 @@ export default function PaginaRezervari() {
                       const rest = rezervare.total - rezervare.achitat;
                       return (
                         <tr key={rezervare.id}>
-                          <td className="text-ink-400">{rezervare.id}</td>
+                          <td className="col-sm text-ink-400">{rezervare.id}</td>
                           <td className="font-medium">{numeMasina(masinaDupaId(rezervare.masinaId))}</td>
-                          <td>{numeClient(clientDupaId(rezervare.clientId))}</td>
-                          <td className="whitespace-nowrap text-ink-500">
+                          <td className="col-md">{numeClient(clientDupaId(rezervare.clientId))}</td>
+                          <td className="whitespace-normal text-ink-500 sm:whitespace-nowrap">
                             {formatData(rezervare.dataStart)} - {formatData(rezervare.dataEnd)}
                           </td>
-                          <td className="text-right tabular-nums">{rezervare.zile}</td>
-                          <td className="whitespace-nowrap text-right font-medium tabular-nums">
+                          <td className="col-lg text-right tabular-nums">{rezervare.zile}</td>
+                          <td className="col-sm whitespace-nowrap text-right font-medium tabular-nums">
                             {formatBani(rezervare.total, moneda)}
                           </td>
                           <td
-                            className={`whitespace-nowrap text-right tabular-nums ${
+                            className={`col-lg whitespace-nowrap text-right tabular-nums ${
                               rest > 0 ? "font-medium text-amber-600" : "text-ink-400"
                             }`}
                           >
@@ -397,7 +397,8 @@ export default function PaginaRezervari() {
                             </Bulina>
                           </td>
                           <td>
-                            <div className="flex justify-end gap-1.5">
+                            {/* Pe telefon butoanele stau unul sub altul, ca randul sa nu se lateasca. */}
+                            <div className="flex flex-col items-stretch gap-1.5 sm:flex-row sm:justify-end">
                               {rezervare.status === "rezervata" ? (
                                 <button className="btn-secundar" onClick={() => void preiaMasina(rezervare)}>
                                   Preda

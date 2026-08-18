@@ -141,12 +141,12 @@ export default function PaginaCheltuieli() {
             <table className="tabel">
               <thead>
                 <tr>
-                  <th>Data</th>
+                  <th className="col-sm">Data</th>
                   <th>Masina</th>
                   <th>Categorie</th>
-                  <th>Descriere</th>
-                  <th>Furnizor</th>
-                  <th>Document</th>
+                  <th className="col-md">Descriere</th>
+                  <th className="col-lg">Furnizor</th>
+                  <th className="col-lg">Document</th>
                   <th className="text-right">Suma</th>
                   <th />
                 </tr>
@@ -154,14 +154,14 @@ export default function PaginaCheltuieli() {
               <tbody>
                 {listaFiltrata.map((cheltuiala) => (
                   <tr key={cheltuiala.id}>
-                    <td className="whitespace-nowrap text-ink-500">{formatData(cheltuiala.data)}</td>
+                    <td className="col-sm whitespace-nowrap text-ink-500">{formatData(cheltuiala.data)}</td>
                     <td className="font-medium">
                       {cheltuiala.masinaId ? numeMasina(masinaDupaId(cheltuiala.masinaId)) : "General"}
                     </td>
                     <td>{cheltuiala.categorie}</td>
-                    <td className="max-w-xs truncate">{cheltuiala.descriere}</td>
-                    <td className="text-ink-500">{cheltuiala.furnizor || "-"}</td>
-                    <td className="text-ink-500">{cheltuiala.nrDocument || "-"}</td>
+                    <td className="col-md max-w-xs truncate">{cheltuiala.descriere}</td>
+                    <td className="col-lg text-ink-500">{cheltuiala.furnizor || "-"}</td>
+                    <td className="col-lg text-ink-500">{cheltuiala.nrDocument || "-"}</td>
                     <td className="whitespace-nowrap text-right font-medium tabular-nums text-red-600">
                       {formatBani(cheltuiala.suma, moneda)}
                     </td>
@@ -173,20 +173,20 @@ export default function PaginaCheltuieli() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot>
-                <tr>
-                  <td colSpan={6} className="text-right font-semibold">
-                    Total
-                  </td>
-                  <td className="whitespace-nowrap text-right font-semibold tabular-nums">
-                    {formatBani(rezumat.total, moneda)}
-                  </td>
-                  <td />
-                </tr>
-              </tfoot>
             </table>
           </div>
         )}
+
+        {/*
+          Totalul sta in afara tabelului: o celula cu colSpan ar impune tabelului
+          o latime minima si l-ar face sa depaseasca ecranul telefonului.
+        */}
+        {listaFiltrata.length > 0 ? (
+          <div className="flex items-center justify-between border-t border-ink-200 bg-ink-50 px-3 py-3 text-sm font-semibold sm:px-4">
+            <span>Total</span>
+            <span className="tabular-nums">{formatBani(rezumat.total, moneda)}</span>
+          </div>
+        ) : null}
       </div>
 
       <Modal

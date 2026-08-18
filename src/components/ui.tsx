@@ -50,17 +50,23 @@ export function Modal({
   if (!deschis) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-950/50 p-4 sm:p-8">
-      <div className={`card w-full ${latime} my-auto`}>
-        <div className="flex items-center justify-between border-b border-ink-200 px-5 py-3.5">
+    // Pe telefon fereastra ocupa tot ecranul, iar antetul ramane vizibil la
+    // derulare, ca butonul de inchidere sa fie mereu la indemana.
+    <div className="fixed inset-0 z-50 flex justify-center overflow-y-auto bg-ink-950/50 p-0 sm:items-start sm:p-8">
+      <div className={`card w-full ${latime} min-h-full rounded-none sm:my-auto sm:min-h-0 sm:rounded-xl`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-none border-b border-ink-200 bg-white px-4 py-3.5 sm:rounded-t-xl sm:px-5">
           <h2 className="text-base font-semibold">{titlu}</h2>
-          <button onClick={onInchide} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700">
+          <button
+            onClick={onInchide}
+            aria-label="Inchide"
+            className="-mr-1 rounded-lg p-2.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700 sm:p-1.5"
+          >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-5">{children}</div>
       </div>
     </div>
   );

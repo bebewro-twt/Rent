@@ -8,6 +8,7 @@ import path from "path";
 import type { Alerta, Bootstrap } from "./types";
 
 const FISIER = path.join(process.cwd(), ".data", "demo.json");
+const DIRECTOR_POZE = path.join(process.cwd(), ".data", "poze");
 
 type Inregistrare = Record<string, unknown> & { id: number };
 type BazaDate = {
@@ -157,6 +158,29 @@ function calculeazaAlerte(baza: BazaDate): Alerta[] {
   return alerte.sort((a, b) => a.zileRamase - b.zileRamase);
 }
 
+/**
+ * In modul demo pozele stau ca fisiere in .data/poze, iar in inregistrarea
+ * masinii pastram doar numele fisierului - acelasi tipar ca in Google Drive.
+ */
+function numePozaValid(nume: string): boolean {
+  return /^[A-Za-z0-9._-]+$/.test(nume) && !nume.includes("..");
+}
+
+async function stergePozaDemo(nume: string): Promise<void> {
+  if (!nume || !numePozaValid(nume)) return;
+  try {
+    await fs.unlink(path.join(DIRECTOR_POZE, nume));
+  } catch {
+    // fisierul nu mai exista; nu este un motiv sa esueze operatiunea
+  }
+}
+
+function gasesteMasina(baza: BazaDate, id: unknown): Inregistrare {
+  const masina = baza.Masini.find((m) => Number(m.id) === Number(id));
+  if (!masina) throw new Error(`Masina cu id ${id} nu a fost gasita.`);
+  return masina;
+}
+
 type Cerere = {
   action: string;
   entity?: string;
@@ -218,9 +242,52 @@ export async function apeleazaDemo(cerere: Cerere): Promise<unknown> {
       const index = lista.findIndex((i) => Number(i.id) === Number(cerere.id));
       if (index === -1) throw new Error(`Inregistrarea ${cerere.id} nu exista.`);
 
+      if (entitate === "Masini") await stergePozaDemo(String(lista[index].pozaId || ""));
+
       lista.splice(index, 1);
       await scrie(baza);
       return { id: cerere.id, sters: true };
+    }
+
+    case "incarcaPoza": {
+      const masina = gasesteMasina(baza, cerere.id);
+      const base64 = String(cerere.data?.base64 || "");
+      if (!base64) throw new Error("Lipseste continutul imaginii.");
+
+      await stergePozaDemo(String(masina.pozaId || ""));
+      await fs.mkdir(DIRECTOR_POZE, { recursive: true });
+
+      const nume = `masina-${masina.id}-${Date.now()}.jpg`;
+      await fs.writeFile(path.join(DIRECTOR_POZE, nume), Buffer.from(base64, "base64"));
+
+      masina.pozaId = nume;
+      masina.pozaThumb = String(cerere.data?.thumb || "");
+      masina.updatedAt = new Date().toISOString();
+      await scrie(baza);
+
+      return { pozaId: masina.pozaId, pozaThumb: masina.pozaThumb };
+    }
+
+    case "citestePoza": {
+      const nume = String(cerere.data?.pozaId || "");
+      const apartine = baza.Masini.some((m) => String(m.pozaId || "") === nume);
+      if (!nume || !numePozaValid(nume) || !apartine) {
+        throw new Error("Poza nu apartine niciunei masini din flota.");
+      }
+
+      const continut = await fs.readFile(path.join(DIRECTOR_POZE, nume));
+      return { base64: continut.toString("base64"), mime: "image/jpeg" };
+    }
+
+    case "stergePoza": {
+      const masina = gasesteMasina(baza, cerere.id);
+      await stergePozaDemo(String(masina.pozaId || ""));
+
+      masina.pozaId = "";
+      masina.pozaThumb = "";
+      await scrie(baza);
+
+      return { masinaId: Number(masina.id), sters: true };
     }
 
     case "salveazaSetari":

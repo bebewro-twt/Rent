@@ -172,14 +172,14 @@ export default function PaginaAmenzi() {
             <table className="tabel">
               <thead>
                 <tr>
-                  <th>Data</th>
-                  <th>Proces verbal</th>
+                  <th className="col-sm">Data</th>
+                  <th className="col-md">Proces verbal</th>
                   <th>Masina</th>
-                  <th>Client responsabil</th>
-                  <th>Motiv</th>
+                  <th className="col-md">Client responsabil</th>
+                  <th className="col-lg">Motiv</th>
                   <th className="text-right">Suma</th>
-                  <th className="text-right">Recuperat</th>
-                  <th>Termen</th>
+                  <th className="col-lg text-right">Recuperat</th>
+                  <th className="col-lg">Termen</th>
                   <th>Status</th>
                   <th />
                 </tr>
@@ -191,10 +191,10 @@ export default function PaginaAmenzi() {
 
                   return (
                     <tr key={amenda.id}>
-                      <td className="whitespace-nowrap text-ink-500">{formatData(amenda.dataAmenda)}</td>
-                      <td className="font-mono text-xs">{amenda.nrProcesVerbal || "-"}</td>
+                      <td className="col-sm whitespace-nowrap text-ink-500">{formatData(amenda.dataAmenda)}</td>
+                      <td className="col-md font-mono text-xs">{amenda.nrProcesVerbal || "-"}</td>
                       <td className="font-medium">{numeMasina(masinaDupaId(amenda.masinaId))}</td>
-                      <td>
+                      <td className="col-md">
                         {amenda.clientId ? (
                           <>
                             {numeClient(clientDupaId(amenda.clientId))}
@@ -206,14 +206,14 @@ export default function PaginaAmenzi() {
                           <span className="text-ink-300">Neatribuita</span>
                         )}
                       </td>
-                      <td className="max-w-xs truncate text-ink-600">{amenda.motiv}</td>
+                      <td className="col-lg max-w-xs truncate text-ink-600">{amenda.motiv}</td>
                       <td className="whitespace-nowrap text-right font-medium tabular-nums">
                         {formatBani(amenda.suma, moneda)}
                       </td>
-                      <td className="whitespace-nowrap text-right tabular-nums text-emerald-600">
+                      <td className="col-lg whitespace-nowrap text-right tabular-nums text-emerald-600">
                         {amenda.sumaRecuperata > 0 ? formatBani(amenda.sumaRecuperata, moneda) : "-"}
                       </td>
-                      <td className="whitespace-nowrap">
+                      <td className="col-lg whitespace-nowrap">
                         {amenda.termenPlata ? (
                           <span
                             className={

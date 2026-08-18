@@ -128,28 +128,28 @@ export default function PaginaRapoarte() {
               <thead>
                 <tr>
                   <th>Masina</th>
-                  <th className="text-right">Inchirieri</th>
-                  <th className="text-right">Zile</th>
-                  <th className="text-right">Grad utilizare</th>
+                  <th className="col-lg text-right">Inchirieri</th>
+                  <th className="col-lg text-right">Zile</th>
+                  <th className="col-md text-right">Grad utilizare</th>
                   <th className="text-right">Venit</th>
                   <th className="text-right">Cheltuieli</th>
-                  <th className="text-right">Amenzi</th>
+                  <th className="col-sm text-right">Amenzi</th>
                   <th className="text-right">Profit</th>
-                  <th className="w-32" />
+                  <th className="col-md w-32" />
                 </tr>
               </thead>
               <tbody>
                 {raport.map((linie) => (
                   <tr key={linie.masina.id}>
                     <td className="font-medium">{numeMasina(linie.masina)}</td>
-                    <td className="text-right tabular-nums">{linie.numarRezervari}</td>
-                    <td className="text-right tabular-nums">{linie.zileInchiriate}</td>
-                    <td className="text-right tabular-nums text-ink-500">{linie.gradUtilizare}%</td>
+                    <td className="col-lg text-right tabular-nums">{linie.numarRezervari}</td>
+                    <td className="col-lg text-right tabular-nums">{linie.zileInchiriate}</td>
+                    <td className="col-md text-right tabular-nums text-ink-500">{linie.gradUtilizare}%</td>
                     <td className="whitespace-nowrap text-right tabular-nums">{formatBani(linie.venit, moneda)}</td>
                     <td className="whitespace-nowrap text-right tabular-nums text-red-600">
                       {formatBani(linie.cheltuieli, moneda)}
                     </td>
-                    <td className="whitespace-nowrap text-right tabular-nums text-amber-600">
+                    <td className="col-sm whitespace-nowrap text-right tabular-nums text-amber-600">
                       {linie.amenziNerecuperate > 0 ? formatBani(linie.amenziNerecuperate, moneda) : "-"}
                     </td>
                     <td
@@ -159,7 +159,7 @@ export default function PaginaRapoarte() {
                     >
                       {formatBani(linie.profit, moneda)}
                     </td>
-                    <td>
+                    <td className="col-md">
                       <div className="h-2 w-full rounded-full bg-ink-100">
                         <div
                           className={`h-2 rounded-full ${linie.profit >= 0 ? "bg-emerald-500" : "bg-red-500"}`}
@@ -173,20 +173,22 @@ export default function PaginaRapoarte() {
               <tfoot>
                 <tr className="bg-ink-50 font-semibold">
                   <td>Total</td>
-                  <td className="text-right tabular-nums">{total.rezervari}</td>
-                  <td className="text-right tabular-nums">{total.zile}</td>
-                  <td />
+                  <td className="col-lg text-right tabular-nums">{total.rezervari}</td>
+                  <td className="col-lg text-right tabular-nums">{total.zile}</td>
+                  <td className="col-md" />
                   <td className="whitespace-nowrap text-right tabular-nums">{formatBani(total.venit, moneda)}</td>
                   <td className="whitespace-nowrap text-right tabular-nums">{formatBani(total.cheltuieli, moneda)}</td>
-                  <td className="whitespace-nowrap text-right tabular-nums">{formatBani(total.amenzi, moneda)}</td>
+                  <td className="col-sm whitespace-nowrap text-right tabular-nums">
+                    {formatBani(total.amenzi, moneda)}
+                  </td>
                   <td
-                    className={`whitespace-nowrap text-right tabular-nums ${
+                    className={`whitespace-nowrap text-right font-semibold tabular-nums ${
                       total.profit >= 0 ? "text-emerald-600" : "text-red-600"
                     }`}
                   >
                     {formatBani(total.profit, moneda)}
                   </td>
-                  <td />
+                  <td className="col-md" />
                 </tr>
               </tfoot>
             </table>

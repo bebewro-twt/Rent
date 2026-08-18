@@ -14,7 +14,7 @@ Ambele sunt gratuite pentru volumul unei firme mici.
 | --- | --- |
 | **Panou** | Situatia zilei: masini disponibile, venit si profit pe luna curenta, bani de incasat, predarile si returnarile de azi. |
 | **Rezervari** | Lista + calendar lunar pe masina. Calculeaza automat zilele si totalul, avertizeaza cand masina e deja rezervata in perioada aleasa, iar butoanele **Preda** / **Finalizeaza** muta si statusul masinii si actualizeaza kilometrajul. |
-| **Flota** | Fisa completa a masinii, cu scadentele ITP / RCA / CASCO / rovinieta / revizie colorate dupa urgenta. |
+| **Flota** | Fisa completa a masinii, cu scadentele ITP / RCA / CASCO / rovinieta / revizie colorate dupa urgenta. Fiecare masina poate avea o poza, facuta pe loc cu camera telefonului sau aleasa din galerie. Pretul de achizitie se poate tine in RON sau EUR, independent de moneda de inchiriere. |
 | **Clienti** | Date de identificare, permis, istoric de inchirieri si valoare generata, marcaj blacklist. |
 | **Contracte** | Contract de inchiriere + proces verbal de predare-primire, gata de printat sau salvat ca PDF. |
 | **Cheltuieli** | Costuri pe masina si pe categorie (service, piese, RCA, leasing etc.). |
@@ -23,6 +23,22 @@ Ambele sunt gratuite pentru volumul unei firme mici.
 | **Alerte** | Email zilnic cu tot ce expira in urmatoarele 30 de zile. |
 
 Accesul este protejat cu parola. Nu exista pagina publica — este un instrument intern.
+
+Interfata este gandita sa functioneze la fel de bine pe telefon ca pe calculator: pe ecran mic
+tabelele arata doar coloanele dupa care cauti, campurile au dimensiunea la care iOS nu mai
+mareste pagina la fiecare atingere, iar ferestrele de editare ocupa tot ecranul. Adaugata pe
+ecranul principal al telefonului, se deschide ca o aplicatie obisnuita.
+
+### Pozele masinilor
+
+Pozele sunt micsorate in browser inainte de trimitere, deci o fotografie de 8 MB facuta cu
+telefonul ajunge la cateva sute de kiloocteti. Fisierul se salveaza in Google Drive-ul tau,
+intr-un folder creat automat, iar in Sheets ramane doar identificatorul lui plus o miniatura
+foarte mica, folosita in lista flotei.
+
+Nicio poza nu devine publica: sunt servite printr-o ruta a aplicatiei, protejata de aceeasi
+parola. Motivul pentru care nu stau direct in Sheets este simplu — o celula accepta maximum
+50.000 de caractere, sub dimensiunea oricarei fotografii.
 
 ---
 

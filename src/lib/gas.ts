@@ -9,7 +9,10 @@ export type ActiuneGas =
   | "salveazaSetari"
   | "disponibilitate"
   | "alerte"
-  | "trimiteAlerte";
+  | "trimiteAlerte"
+  | "incarcaPoza"
+  | "citestePoza"
+  | "stergePoza";
 
 export interface CerereGas {
   action: ActiuneGas;

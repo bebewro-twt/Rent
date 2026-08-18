@@ -114,10 +114,10 @@ export default function PaginaClienti() {
                 <tr>
                   <th>Nume</th>
                   <th>Contact</th>
-                  <th>Act identitate</th>
-                  <th>Permis</th>
-                  <th className="text-right">Inchirieri</th>
-                  <th className="text-right">Valoare</th>
+                  <th className="col-lg">Act identitate</th>
+                  <th className="col-md">Permis</th>
+                  <th className="col-lg text-right">Inchirieri</th>
+                  <th className="col-sm text-right">Valoare</th>
                   <th />
                 </tr>
               </thead>
@@ -139,10 +139,10 @@ export default function PaginaClienti() {
                         <p>{client.telefon}</p>
                         <p className="text-xs text-ink-500">{client.email}</p>
                       </td>
-                      <td className="whitespace-nowrap text-ink-500">
+                      <td className="col-lg whitespace-nowrap text-ink-500">
                         {client.serieCI || client.nrCI ? `${client.serieCI} ${client.nrCI}` : "-"}
                       </td>
-                      <td className="whitespace-nowrap">
+                      <td className="col-md whitespace-nowrap">
                         {client.permisNr ? (
                           <>
                             <span className="text-ink-600">{client.permisNr}</span>
@@ -157,8 +157,8 @@ export default function PaginaClienti() {
                           <span className="text-ink-300">-</span>
                         )}
                       </td>
-                      <td className="text-right tabular-nums">{statistica?.numar || 0}</td>
-                      <td className="whitespace-nowrap text-right font-medium tabular-nums">
+                      <td className="col-lg text-right tabular-nums">{statistica?.numar || 0}</td>
+                      <td className="col-sm whitespace-nowrap text-right font-medium tabular-nums">
                         {formatBani(statistica?.valoare || 0, moneda)}
                       </td>
                       <td className="text-right">

@@ -94,12 +94,13 @@ export default function PaginaPanou() {
                 <tbody>
                   {alerte.map((alerta, index) => (
                     <tr key={`${alerta.tip}-${alerta.masinaId}-${alerta.categorie}-${index}`}>
-                      <td className="w-24">
+                      <td className="sm:w-24">
                         <Bulina culoare={CULORI_SEVERITATE[alerta.severitate]}>{alerta.categorie}</Bulina>
                       </td>
                       <td>{alerta.titlu}</td>
-                      <td className="w-28 whitespace-nowrap text-ink-500">{formatData(alerta.data)}</td>
-                      <td className="w-36 whitespace-nowrap text-right font-medium">
+                      {/* Pe telefon data exacta e redundanta: "in X zile" spune deja cat e de urgent. */}
+                      <td className="col-sm w-28 whitespace-nowrap text-ink-500">{formatData(alerta.data)}</td>
+                      <td className="whitespace-nowrap text-right font-medium sm:w-36">
                         {alerta.zileRamase < 0 ? (
                           <span className="text-red-600">Expirat de {Math.abs(alerta.zileRamase)} zile</span>
                         ) : alerta.zileRamase === 0 ? (
@@ -188,24 +189,24 @@ export default function PaginaPanou() {
             <table className="tabel">
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th className="col-sm">#</th>
                   <th>Masina</th>
-                  <th>Client</th>
+                  <th className="col-md">Client</th>
                   <th>Perioada</th>
-                  <th className="text-right">Total</th>
+                  <th className="col-sm text-right">Total</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {rezervariRecente.map((rezervare) => (
                   <tr key={rezervare.id}>
-                    <td className="text-ink-400">{rezervare.id}</td>
+                    <td className="col-sm text-ink-400">{rezervare.id}</td>
                     <td className="font-medium">{numeMasina(masinaDupaId(rezervare.masinaId))}</td>
-                    <td>{numeClient(clientDupaId(rezervare.clientId))}</td>
+                    <td className="col-md">{numeClient(clientDupaId(rezervare.clientId))}</td>
                     <td className="whitespace-nowrap text-ink-500">
                       {formatData(rezervare.dataStart)} - {formatData(rezervare.dataEnd)}
                     </td>
-                    <td className="whitespace-nowrap text-right font-medium tabular-nums">
+                    <td className="col-sm whitespace-nowrap text-right font-medium tabular-nums">
                       {formatBani(rezervare.total, moneda)}
                     </td>
                     <td>

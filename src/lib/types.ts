@@ -33,6 +33,12 @@ export interface Masina {
   activ: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Identificatorul fisierului din Google Drive. Gol daca masina nu are poza. */
+  pozaId: string;
+  /** Miniatura inclusa direct in date, ca lista flotei sa nu ceara o imagine per masina. */
+  pozaThumb: string;
+  /** Moneda pretului de achizitie ("RON" sau "EUR"), independenta de moneda de inchiriere. */
+  monedaAchizitie: string;
 }
 
 export interface Client {

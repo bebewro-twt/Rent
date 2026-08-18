@@ -12,6 +12,8 @@ const ACTIUNI_PERMISE: ActiuneGas[] = [
   "disponibilitate",
   "alerte",
   "trimiteAlerte",
+  "incarcaPoza",
+  "stergePoza",
 ];
 
 const ACTIUNI_CU_ENTITATE: ActiuneGas[] = ["list", "create", "update", "remove"];

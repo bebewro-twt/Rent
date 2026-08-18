@@ -16,9 +16,11 @@
     @apply rounded-xl border border-ink-200 bg-white shadow-sm;
   }
 
+  /* Butoanele sunt mai inalte pe telefon, ca sa fie usor de atins cu degetul. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium
-           transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-lg px-3.5 py-2.5
+           text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50
+           sm:min-h-0 sm:py-2;
   }
   .btn-primar {
     @apply btn bg-ink-900 text-white hover:bg-ink-800;
@@ -30,10 +32,15 @@
     @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
   }
 
+  /*
+   * Pe telefon campurile au 16px: sub aceasta valoare, Safari pe iPhone
+   * mareste automat pagina la fiecare atingere a unui camp.
+   */
   .input {
-    @apply w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-900
+    @apply w-full rounded-lg border border-ink-200 bg-white px-3 py-2.5 text-base text-ink-900
            outline-none transition-colors placeholder:text-ink-400
-           focus:border-ink-500 focus:ring-2 focus:ring-ink-200;
+           focus:border-ink-500 focus:ring-2 focus:ring-ink-200
+           sm:py-2 sm:text-sm;
   }
   .eticheta {
     @apply mb-1 block text-xs font-medium uppercase tracking-wide text-ink-500;
@@ -43,14 +50,28 @@
     @apply w-full border-collapse text-sm;
   }
   .tabel th {
-    @apply whitespace-nowrap border-b border-ink-200 bg-ink-50 px-3 py-2.5 text-left
-           text-xs font-semibold uppercase tracking-wide text-ink-500;
+    @apply whitespace-nowrap border-b border-ink-200 bg-ink-50 px-2 py-2.5 text-left
+           text-xs font-semibold uppercase tracking-wide text-ink-500 sm:px-3;
   }
   .tabel td {
-    @apply border-b border-ink-100 px-3 py-2.5 align-middle;
+    @apply border-b border-ink-100 px-2 py-2.5 align-middle sm:px-3;
   }
   .tabel tbody tr:hover {
     @apply bg-ink-50/60;
+  }
+
+  /*
+   * Coloane secundare, ascunse pe ecrane mici. Pe telefon raman vizibile doar
+   * informatiile dupa care cauti; restul se vede deschizand inregistrarea.
+   */
+  .col-sm {
+    @apply hidden sm:table-cell;
+  }
+  .col-md {
+    @apply hidden md:table-cell;
+  }
+  .col-lg {
+    @apply hidden lg:table-cell;
   }
 
   .bulina {

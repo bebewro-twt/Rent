@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { pregatestePoza } from "./imagini";
 import type { Amenda, Bootstrap, Cheltuiala, Client, Entitate, Masina, Rezervare, Setari } from "./types";
 
 interface StareDate extends Bootstrap {
@@ -23,6 +24,8 @@ interface ContextDate extends StareDate {
   ) => Promise<{ disponibil: boolean; conflicte: Rezervare[] }>;
   masinaDupaId: (id: number) => Masina | undefined;
   clientDupaId: (id: number) => Client | undefined;
+  incarcaPoza: (masinaId: number, fisier: File) => Promise<void>;
+  stergePoza: (masinaId: number) => Promise<void>;
 }
 
 const Context = createContext<ContextDate | null>(null);
@@ -122,6 +125,27 @@ export function ProviderDate({ children }: { children: ReactNode }) {
     [],
   );
 
+  const incarcaPoza = useCallback(
+    async (masinaId: number, fisier: File) => {
+      const poza = await pregatestePoza(fisier);
+      await cerere({
+        action: "incarcaPoza",
+        id: masinaId,
+        data: { base64: poza.base64, mime: poza.mime, thumb: poza.thumb },
+      });
+      await reincarca();
+    },
+    [reincarca],
+  );
+
+  const stergePoza = useCallback(
+    async (masinaId: number) => {
+      await cerere({ action: "stergePoza", id: masinaId });
+      await reincarca();
+    },
+    [reincarca],
+  );
+
   const indexMasini = useMemo(() => new Map(stare.masini.map((m) => [m.id, m])), [stare.masini]);
   const indexClienti = useMemo(() => new Map(stare.clienti.map((c) => [c.id, c])), [stare.clienti]);
 
@@ -136,8 +160,22 @@ export function ProviderDate({ children }: { children: ReactNode }) {
       verificaDisponibilitate,
       masinaDupaId: (id: number) => indexMasini.get(Number(id)),
       clientDupaId: (id: number) => indexClienti.get(Number(id)),
+      incarcaPoza,
+      stergePoza,
     }),
-    [stare, reincarca, creeaza, actualizeaza, sterge, salveazaSetari, verificaDisponibilitate, indexMasini, indexClienti],
+    [
+      stare,
+      reincarca,
+      creeaza,
+      actualizeaza,
+      sterge,
+      salveazaSetari,
+      verificaDisponibilitate,
+      indexMasini,
+      indexClienti,
+      incarcaPoza,
+      stergePoza,
+    ],
   );
 
   return <Context.Provider value={valoare}>{children}</Context.Provider>;

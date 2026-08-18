@@ -138,6 +138,41 @@ URL-ul ramane acelasi, deci nu trebuie sa schimbi nimic pe Vercel.
 
 ---
 
+## Actualizarea la versiunea cu poze
+
+Versiunea care permite atasarea unei poze la fiecare masina are nevoie de trei lucruri in plus.
+Parcurge-le in ordine.
+
+1. **Inlocuieste codul.** Copiaza din nou tot continutul fisierului `Cod.gs` din proiect si
+   lipeste-l peste cel din editor (Ctrl+A, Ctrl+V), apoi salveaza.
+
+   > Daca ai personalizat `seteazaSecret()` cu secretul tau, nu-l pierzi: secretul este salvat
+   > separat, in proprietatile scriptului, si ramane acolo. Nu trebuie sa il pui din nou.
+
+2. **Ruleaza `setup()` inca o data.** Adauga cele trei coloane noi in foaia `Masini`
+   (`pozaId`, `pozaThumb`, `monedaAchizitie`) fara sa atinga datele existente.
+
+   La aceasta rulare, Google iti va cere o **permisiune noua, pentru Google Drive**. Este
+   normala si necesara: acolo se salveaza pozele. Aproba la fel ca prima data:
+   **Advanced** → **Go to ... (unsafe)** → **Allow**.
+
+3. **Republica aplicatia web**, ca la sectiunea de mai sus. Fara acest pas, aplicatia de pe
+   Vercel continua sa foloseasca versiunea veche si iti va spune ca actiunea nu este cunoscuta.
+
+### Unde ajung pozele
+
+La prima poza incarcata, scriptul creeaza in Google Drive-ul tau un folder numit
+**"Rent a Car - Poze masini"**. Fisierele raman private: nu sunt partajate cu nimeni, iar
+aplicatia le afiseaza doar dupa ce te-ai autentificat cu parola.
+
+In foaia `Masini`, coloana `pozaId` retine identificatorul fisierului, iar `pozaThumb` o
+miniatura foarte mica, folosita in lista flotei. Nu le modifica manual.
+
+Cand stergi poza din aplicatie sau stergi masina, fisierul din Drive este mutat la gunoi
+automat, deci nu se aduna fisiere orfane.
+
+---
+
 ## Verificare rapida
 
 Deschide in browser `GAS_URL` cu `?action=ping` la final, adica:
