@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-ink-50 text-ink-900 antialiased;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-ink-200 bg-white shadow-sm;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium
+           transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primar {
+    @apply btn bg-ink-900 text-white hover:bg-ink-800;
+  }
+  .btn-secundar {
+    @apply btn border border-ink-200 bg-white text-ink-800 hover:bg-ink-50;
+  }
+  .btn-pericol {
+    @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-900
+           outline-none transition-colors placeholder:text-ink-400
+           focus:border-ink-500 focus:ring-2 focus:ring-ink-200;
+  }
+  .eticheta {
+    @apply mb-1 block text-xs font-medium uppercase tracking-wide text-ink-500;
+  }
+
+  .tabel {
+    @apply w-full border-collapse text-sm;
+  }
+  .tabel th {
+    @apply whitespace-nowrap border-b border-ink-200 bg-ink-50 px-3 py-2.5 text-left
+           text-xs font-semibold uppercase tracking-wide text-ink-500;
+  }
+  .tabel td {
+    @apply border-b border-ink-100 px-3 py-2.5 align-middle;
+  }
+  .tabel tbody tr:hover {
+    @apply bg-ink-50/60;
+  }
+
+  .bulina {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+}
+
+@media print {
+  .fara-print {
+    display: none !important;
+  }
+  .doar-print {
+    display: block !important;
+  }
+  body {
+    background: white;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}
